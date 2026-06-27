@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>VulnScanner</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='styles.css') }}">
+  </head>
+  <body>
+    <main class="container">
+      <header>
+        <h1>VulnScanner</h1>
+        <p>Varreduras simples com Nmap, listagem de portas e análise de vulnerabilidades.</p>
+      </header>
+
+      <section class="panel">
+        <form action="/scan" method="post">
+          <label for="target">IP, rede ou host</label>
+          <input id="target" name="target" placeholder="Ex.: 127.0.0.1 ou 192.168.1.0/24" required>
+          <label for="ports">Portas opcionais</label>
+          <input id="ports" name="ports" placeholder="Ex.: 22,80,443 ou 1-1000">
+          <button type="submit">Executar scan</button>
+        </form>
+      </section>
+
+      {% if latest_scan %}
+      <section class="panel results">
+        <div class="summary-grid">
+          <div>
+            <h2>Alvo</h2>
+            <p>{{ latest_scan.target }}</p>
+          </div>
+          <div>
+            <h2>Status</h2>
+            <p>{{ latest_scan.status }}</p>
+          </div>
+          <div>
+            <h2>Portas abertas</h2>
+            <p>{{ latest_scan.summary.open_ports_count }}</p>
+          </div>
+          <div>
+            <h2>Vulnerabilidades</h2>
+            <p>{{ latest_scan.summary.vulnerability_count }}</p>
+          </div>
+        </div>
+
+        {% if latest_scan.hosts %}
+        <div class="host-list">
+          {% for host in latest_scan.hosts %}
+          <article class="host-card">
+            <h3>{{ host.ip }} <span>{{ host.status }}</span></h3>
+            <div class="chip-row">
+              {% for service in host.services %}
+              <span class="chip">{{ service }}</span>
+              {% endfor %}
+            </div>
+            <h4>Portas abertas</h4>
+            <ul>
+              {% for port in host.open_ports %}
+              <li>{{ port.port }}/{{ port.protocol }} — {{ port.service or 'serviço não identificado' }}</li>
+              {% endfor %}
+            </ul>
+            {% if host.vulnerabilities %}
+            <h4>Possíveis CVEs</h4>
+            <ul>
+              {% for vuln in host.vulnerabilities %}
+              <li><strong>{{ vuln.cve }}</strong> — {{ vuln.severity }} — {{ vuln.summary }}</li>
+              {% endfor %}
+            </ul>
+            {% endif %}
+          </article>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="actions">
+          <a href="{{ latest_scan.report_url }}" target="_blank">Exportar PDF</a>
+        </div>
+      </section>
+      {% endif %}
+
+      {% if history %}
+      <section class="panel">
+        <h2>Histórico</h2>
+        <ul class="history-list">
+          {% for item in history | reverse %}
+          <li>
+            <strong>{{ item.target }}</strong>
+            <span>{{ item.generated_at }}</span>
+            <span>{{ item.open_ports_count }} portas abertas</span>
+            <span>{{ item.vulnerability_count }} possíveis CVEs</span>
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+    </main>
+  </body>
+</html>
